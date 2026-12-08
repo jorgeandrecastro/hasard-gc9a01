@@ -1,6 +1,6 @@
 [package]
 name = "hazard3-gc9a01"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
 description = "Async no_std GC9A01 SPI display driver for embedded Rust, compatible with Hazard3 and Embassy."

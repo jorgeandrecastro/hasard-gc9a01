@@ -166,7 +166,7 @@ Add the following dependencies to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.1"
+hazard3-gc9a01 = "0.2"
 embedded-hal = "1.0"
 embedded-hal-async = "1.0"
 ```
@@ -185,7 +185,7 @@ The default `time-hazard3` feature uses `hazard3-time`.
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.1"
+hazard3-gc9a01 = "0.2"
 ```
 
 This configuration is intended for applications using the Hazard3 fork and its compatible time infrastructure.

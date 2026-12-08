@@ -12,6 +12,8 @@ Built on standard `embedded-hal` and `embedded-hal-async` interfaces, this drive
 
 It integrates with both the **Hazard3 fork of Embassy** and upstream Embassy, while remaining independent of either project.
 
+> **Version 0.4** — validated on hardware (ESP32-C3, RISC-V, Hazard3 HAL). See the [changelog](#changelog).
+
 ## Overview
 
 `hazard3-gc9a01` provides a lightweight interface for controlling GC9A01 round TFT displays without requiring heap allocation or a specific microcontroller.
@@ -35,7 +37,7 @@ The driver separates display-controller logic from hardware-specific implementat
 - Asynchronous SPI using `embedded-hal-async` 1.0.
 - GPIO control using `embedded-hal` 1.0.
 - RGB565 color representation.
-- GC9A01 controller initialization sequence.
+- GC9A01 controller initialization sequence (inversion state respected).
 - Hardware reset or `NoPin` operation.
 - Portrait and landscape orientations.
 - Display inversion control.
@@ -44,8 +46,8 @@ The driver separates display-controller logic from hardware-specific implementat
 - Rectangle drawing: `draw_rect`, `fill_rect`.
 - Full-screen clearing: `fill_screen`.
 - Built-in 5×7 ASCII font.
-- Character and string rendering: `draw_char`, `draw_str`.
-- 1-bit bitmap rendering with optional transparent background.
+- Fast character and string rendering (one SPI window per glyph): `draw_char`, `draw_str`.
+- 1-bit bitmap rendering with optional transparent background, with a fast path for opaque bitmaps.
 - Optional RGB565 framebuffer through `Gc9a01Buffered`.
 - No heap allocation.
 - No unsafe Rust.
@@ -62,7 +64,7 @@ Compatibility depends on the availability of an appropriate HAL implementation.
 
 | Architecture | Compatibility |
 |---|---|
-| RISC-V | HAL-dependent |
+| RISC-V | HAL-dependent (validated on ESP32-C3 with the Hazard3 HAL) |
 | ARM Cortex-M | HAL-dependent |
 | Other embedded architectures | HAL-dependent |
 
@@ -146,19 +148,26 @@ The controller uses a 240×240 rectangular addressable pixel matrix. The physica
 | RST / RES | Hardware reset |
 | BL / LED | Backlight |
 
+> **Backlight:** the driver does **not** control the `BL` pin. Drive it high from your application or wire it to 3V3, otherwise the display stays black even when everything else works.
+
 Check the electrical specifications of your particular module before connecting it to a microcontroller.
 
 ### SPI configuration
 
-Recommended initial configuration:
+Recommended configuration:
 
 - SPI mode 0 (CPOL = 0, CPHA = 0).
 - MSB first.
 - MOSI enabled.
 - MISO not required.
-- Start at 10 MHz when validating the hardware.
+- Start at a low frequency (1–4 MHz) when validating a new hardware setup or a new SPI driver, then increase it (10 MHz and above).
 
 The driver uses `SpiDevice`, which handles chip-select management through the underlying HAL implementation.
+
+Requirements for the SPI implementation:
+
+- `write` must only return once the transfer has fully completed. The driver toggles the DC pin right after each write, so an early return corrupts commands.
+- Transfers larger than the hardware FIFO (for example 64 bytes on the ESP32-C3 without DMA) must be split by the SPI implementation. The driver sends up to 128 bytes per write.
 
 ## Installation
 
@@ -166,7 +175,7 @@ Add the following dependencies to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.2"
+hazard3-gc9a01 = "0.4"
 embedded-hal = "1.0"
 embedded-hal-async = "1.0"
 ```
@@ -177,7 +186,7 @@ The driver exposes asynchronous operations and can be used with compatible embed
 
 The GC9A01 initialization sequence requires delays for hardware reset, sleep exit and display startup.
 
-Two built-in time backends are available.
+Two built-in time backends are available. Exactly one must be enabled, otherwise compilation fails with an explicit error.
 
 #### Hazard3 time backend
 
@@ -185,10 +194,10 @@ The default `time-hazard3` feature uses `hazard3-time`.
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.2"
+hazard3-gc9a01 = "0.4"
 ```
 
-This configuration is intended for applications using the Hazard3 fork and its compatible time infrastructure.
+This configuration is intended for applications using the Hazard3 fork and its compatible time infrastructure. The time driver must be initialized before calling `init()`.
 
 #### Upstream Embassy time backend
 
@@ -196,11 +205,7 @@ For applications using upstream Embassy, disable default features and select `ti
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = {
-    version = "0.1",
-    default-features = false,
-    features = ["time-upstream"]
-}
+hazard3-gc9a01 = { version = "0.4", default-features = false, features = ["time-upstream"] }
 ```
 
 The application must initialize the corresponding upstream Embassy time driver.
@@ -210,8 +215,6 @@ The application must initialize the corresponding upstream Embassy time driver.
 The display API itself is executor-independent. However, the current initialization delay implementation provides the two built-in backends above.
 
 Other environments require an appropriate timer backend to be integrated before using initialization.
-
-Use only one time backend in a given driver configuration.
 
 ## Quick start
 
@@ -223,11 +226,7 @@ use core::convert::Infallible;
 use embedded_hal::digital::OutputPin;
 use embedded_hal_async::spi::SpiDevice;
 
-use hazard3_gc9a01::{
-    Color,
-    Error,
-    Gc9a01,
-};
+use hazard3_gc9a01::{Color, Error, Gc9a01};
 
 async fn display_demo<SPI, DC, RST>(
     mut display: Gc9a01<SPI, DC, RST>,
@@ -244,29 +243,13 @@ where
     display.fill_screen(Color::BLACK).await?;
 
     // Draw a blue rectangle.
-    display.fill_rect(
-        10,
-        10,
-        60,
-        30,
-        Color::BLUE,
-    ).await?;
+    display.fill_rect(10, 10, 60, 30, Color::BLUE).await?;
 
     // Draw text.
-    display.draw_str(
-        16,
-        20,
-        b"HAZARD3",
-        Color::WHITE,
-        Color::BLUE,
-    ).await?;
+    display.draw_str(16, 20, b"HAZARD3", Color::WHITE, Color::BLUE).await?;
 
     // Draw a red pixel.
-    display.draw_pixel(
-        120,
-        120,
-        Color::RED,
-    ).await?;
+    display.draw_pixel(120, 120, Color::RED).await?;
 
     Ok(())
 }
@@ -279,13 +262,23 @@ The example is independent of the executor. Call `display_demo` from an asynchro
 If the display's reset pin is permanently held high:
 
 ```rust
-let mut display = Gc9a01::new_no_rst(
-    spi_device,
-    dc_pin,
-);
+let mut display = Gc9a01::new_no_rst(spi_device, dc_pin);
 
 display.init().await?;
 ```
+
+### Hardware test sequence
+
+A quick way to validate wiring and the SPI implementation:
+
+```rust
+display.init().await?;
+display.fill_screen(Color::RED).await?;
+display.fill_screen(Color::GREEN).await?;
+display.fill_screen(Color::BLUE).await?;
+```
+
+Each color must fill the whole screen. If you see noise or a single wrong color, check the SPI implementation (transfer completion, FIFO size) before the driver.
 
 ## Display operations
 
@@ -326,13 +319,8 @@ Four orientations are available:
 ```rust
 use hazard3_gc9a01::Orientation;
 
-display.set_orientation(
-    Orientation::Portrait
-).await?;
-
-display.set_orientation(
-    Orientation::Landscape
-).await?;
+display.set_orientation(Orientation::Portrait).await?;
+display.set_orientation(Orientation::Landscape).await?;
 ```
 
 Available orientations:
@@ -342,7 +330,11 @@ Available orientations:
 - `PortraitInverted`
 - `LandscapeInverted`
 
+The `MADCTL` values differ between module manufacturers. If the image is mirrored or rotated unexpectedly, try another orientation.
+
 ### Display inversion
+
+Most round GC9A01 modules need inversion enabled, which is the default. The state is applied during `init()`.
 
 ```rust
 display.set_inverted(true).await?;
@@ -353,59 +345,37 @@ display.set_inverted(false).await?;
 
 ```rust
 // Single pixel.
-display.draw_pixel(
-    120, 120, Color::RED
-).await?;
+display.draw_pixel(120, 120, Color::RED).await?;
 
 // Horizontal line.
-display.draw_hline(
-    10, 30, 100, Color::GREEN
-).await?;
+display.draw_hline(10, 30, 100, Color::GREEN).await?;
 
 // Vertical line.
-display.draw_vline(
-    30, 10, 100, Color::BLUE
-).await?;
+display.draw_vline(30, 10, 100, Color::BLUE).await?;
 
 // Rectangle outline.
-display.draw_rect(
-    20, 20, 80, 60, Color::WHITE
-).await?;
+display.draw_rect(20, 20, 80, 60, Color::WHITE).await?;
 
 // Filled rectangle.
-display.fill_rect(
-    40, 40, 50, 50, Color::CYAN
-).await?;
+display.fill_rect(40, 40, 50, 50, Color::CYAN).await?;
 
 // Clear the entire display.
-display.fill_screen(
-    Color::BLACK
-).await?;
+display.fill_screen(Color::BLACK).await?;
 ```
 
 Coordinates outside the screen are clipped or ignored by the drawing operations.
 
 ### Text rendering
 
-A compact built-in 5×7 ASCII font is available.
+A compact built-in 5×7 ASCII font is available. Each glyph occupies 5×7 pixels with a 6×8 character cell.
 
 ```rust
-display.draw_char(
-    10,
-    10,
-    b'A',
-    Color::WHITE,
-    Color::BLACK,
-).await?;
+display.draw_char(10, 10, b'A', Color::WHITE, Color::BLACK).await?;
 
-display.draw_str(
-    10,
-    30,
-    b"Hello Hazard3!",
-    Color::GREEN,
-    Color::BLACK,
-).await?;
+display.draw_str(10, 30, b"Hello Hazard3!", Color::GREEN, Color::BLACK).await?;
 ```
+
+Glyphs that do not fit entirely on the screen are skipped. `\n` moves to the next text line.
 
 The font is intended for basic embedded interfaces, diagnostics and simple status displays.
 
@@ -422,59 +392,33 @@ let bitmap: &[u8] = &[
     0b1111_0000,
 ];
 
-display.draw_bitmap(
-    20,
-    20,
-    8,
-    3,
-    bitmap,
-    Color::WHITE,
-    Some(Color::BLACK),
-).await?;
+display.draw_bitmap(20, 20, 8, 3, bitmap, Color::WHITE, Some(Color::BLACK)).await?;
 ```
 
 Use `None` for the background argument to preserve transparent pixels.
+
+With an opaque background (`Some(..)`) and a bitmap fully on screen, the bitmap is sent in a single window, row by row. Transparent bitmaps use per-pixel drawing.
 
 ## Framebuffer mode
 
 For applications requiring more complex drawing operations, `Gc9a01Buffered` provides a full RGB565 framebuffer.
 
 ```rust
-use hazard3_gc9a01::{
-    Color,
-    Gc9a01,
-    Gc9a01Buffered,
-};
+use hazard3_gc9a01::{Color, Gc9a01, Gc9a01Buffered};
 
-let driver = Gc9a01::new(
-    spi_device,
-    dc_pin,
-    rst_pin,
-);
+let driver = Gc9a01::new(spi_device, dc_pin, rst_pin);
 
 let mut display = Gc9a01Buffered::new(driver);
 
+// Initialize the controller first.
+display.driver().init().await?;
+
 // Draw synchronously into RAM.
 display.clear(Color::BLACK);
+display.fill_rect(20, 20, 80, 40, Color::CYAN);
+display.draw_str(24, 30, b"GC9A01", Color::WHITE, Color::BLACK);
 
-display.fill_rect(
-    20,
-    20,
-    80,
-    40,
-    Color::CYAN,
-);
-
-display.draw_str(
-    24,
-    30,
-    b"GC9A01",
-    Color::WHITE,
-    Color::BLACK,
-);
-
-// Initialize the controller and transfer the framebuffer.
-display.driver().init().await?;
+// Transfer the framebuffer.
 display.flush().await?;
 ```
 
@@ -496,6 +440,8 @@ The framebuffer stores one 16-bit RGB565 value per pixel.
 | RAM requirement | 112.5 KiB |
 
 Framebuffer mode is optional.
+
+Do **not** create `Gc9a01Buffered` on the stack. Place it in a `static` (for example with `StaticCell`).
 
 For memory-constrained microcontrollers, direct SPI drawing is generally preferable.
 
@@ -533,13 +479,26 @@ The driver is designed for resource-constrained embedded systems.
 - No operating-system dependency.
 - No vendor-specific peripheral SDK.
 - Asynchronous SPI communication.
-- Fixed-size internal transfer buffer.
+- Fixed-size internal transfer buffers on the stack (128 bytes for fills, 70 bytes per glyph, up to 480 bytes for opaque bitmaps).
 - Direct drawing without a full framebuffer.
 - Optional framebuffer for applications with sufficient RAM.
 
 The direct drawing API prioritizes simplicity and predictable memory usage.
 
-The built-in text and bitmap drawing paths currently perform individual pixel operations. They are suitable for basic interfaces but are not optimized for high-throughput graphical applications.
+Since 0.4, characters and opaque bitmaps are sent through a single address window instead of one transaction per pixel, which makes text rendering much faster. Transparent bitmaps and `draw_pixel` still perform individual pixel operations and are not intended for high-throughput graphics; use `Gc9a01Buffered` for that.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Screen stays black | Backlight (`BL`) not driven, timer not running, or SPI wiring |
+| `init()` never returns | Time driver not initialized, or not running inside an executor |
+| Garbage or wrong colors | SPI `write` returns before the transfer ends, FIFO overflow (transfers > FIFO size), or SPI frequency too high |
+| Mirrored or rotated image | Different module revision: try another `Orientation` |
+| Inverted colors | Call `set_inverted(false)` |
+| Red and blue swapped | RGB/BGR order differs between modules |
+
+Start at a low SPI frequency, validate with the [hardware test sequence](#hardware-test-sequence), then increase the frequency.
 
 ## Limitations
 
@@ -551,6 +510,19 @@ The built-in text and bitmap drawing paths currently perform individual pixel op
 - MISO is not required.
 - Full framebuffer mode requires 115,200 bytes of RAM.
 - The current built-in time backends are Hazard3 and upstream Embassy.
+
+## Changelog
+
+### 0.4
+
+- `init()` now respects the inversion state (`INVON` / `INVOFF`) instead of always enabling inversion.
+- Initialization sequence aligned with reference drivers: register `0xB6` set to `0x00, 0x00`, `MADCTL` sent before `COLMOD`, tearing-effect command (`0x35`) added.
+- `draw_char` sends each glyph in a single address window (one SPI data transfer).
+- `draw_bitmap` fast path for opaque bitmaps fully on screen.
+- `draw_rect` and bitmap bounds computations use overflow-safe arithmetic.
+- `Gc9a01Buffered::fill_rect` clips the left edge correctly.
+- Documentation: backlight note, SPI implementation requirements, troubleshooting section, corrected dependency versions.
+- Hardware validation on ESP32-C3 (RISC-V) with the Hazard3 HAL.
 
 ## Hazard3 ecosystem projects
 

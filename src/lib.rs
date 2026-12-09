@@ -6,18 +6,18 @@
 //! The driver uses RGB565 pixels, `embedded-hal-async` SPI and `embedded-hal`
 //! output pins. It is hardware- and executor-agnostic: it can be used on any
 //! embedded platform implementing the required HAL traits, including projects
-//! built with Hazard3 or upstream Embassy.
+//! built with Hasard or upstream Embassy.
 //!
 //! # Quick start
 //!
 //! ```ignore
 //! use embedded_hal::digital::OutputPin;
 //! use embedded_hal_async::spi::SpiDevice;
-//! use hazard3_gc9a01::{Color, Gc9a01};
+//! use hasard_gc9a01::{Color, Gc9a01};
 //!
 //! async fn draw<SPI, DC, RST>(
 //!     mut display: Gc9a01<SPI, DC, RST>,
-//! ) -> Result<(), hazard3_gc9a01::Error<SPI::Error>>
+//! ) -> Result<(), hasard_gc9a01::Error<SPI::Error>>
 //! where
 //!     SPI: SpiDevice<u8>,
 //!     DC: OutputPin<Error = core::convert::Infallible>,
@@ -25,7 +25,7 @@
 //! {
 //!     display.init().await?;
 //!     display.fill_screen(Color::BLACK).await?;
-//!     display.draw_str(12, 12, b"HAZARD3", Color::WHITE, Color::BLACK).await?;
+//!     display.draw_str(12, 12, b"HASARD", Color::WHITE, Color::BLACK).await?;
 //!     Ok(())
 //! }
 //! ```
@@ -39,10 +39,10 @@
 //! * `delay_ms` needs a running time driver / executor, otherwise `init()` never
 //!   completes.
 
-#[cfg(all(feature = "time-hazard3", feature = "time-upstream"))]
-compile_error!("select exactly one time backend: `time-hazard3` or `time-upstream`");
-#[cfg(not(any(feature = "time-hazard3", feature = "time-upstream")))]
-compile_error!("enable one time backend: `time-hazard3` or `time-upstream`");
+#[cfg(all(feature = "time-hasard", feature = "time-upstream"))]
+compile_error!("select exactly one time backend: `time-hasard` or `time-upstream`");
+#[cfg(not(any(feature = "time-hasard", feature = "time-upstream")))]
+compile_error!("enable one time backend: `time-hasard` or `time-upstream`");
 
 use core::convert::Infallible;
 
@@ -507,11 +507,11 @@ where
     }
 
     async fn delay_ms(&mut self, ms: u32) {
-        #[cfg(feature = "time-hazard3")]
-        hazard3_time::Timer::after_millis(ms as u64).await;
+        #[cfg(feature = "time-hasard")]
+        hasard_time::Timer::after_millis(ms as u64).await;
         #[cfg(feature = "time-upstream")]
         embassy_time::Timer::after_millis(ms as u64).await;
-        #[cfg(not(any(feature = "time-hazard3", feature = "time-upstream")))]
+        #[cfg(not(any(feature = "time-hasard", feature = "time-upstream")))]
         let _ = ms;
     }
 }

@@ -1,22 +1,22 @@
-# hazard3-gc9a01
+# hasard-gc9a01
 
-[![Crates.io](https://img.shields.io/crates/v/hazard3-gc9a01.svg)](https://crates.io/crates/hazard3-gc9a01)
-[![docs.rs](https://docs.rs/hazard3-gc9a01/badge.svg)](https://docs.rs/hazard3-gc9a01)
+[![Crates.io](https://img.shields.io/crates/v/hasard-gc9a01.svg)](https://crates.io/crates/hasard-gc9a01)
+[![docs.rs](https://docs.rs/hasard-gc9a01/badge.svg)](https://docs.rs/hasard-gc9a01)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 
 An asynchronous, allocation-free `no_std` Rust driver for the **GC9A01 1.28-inch round TFT LCD (240×240)** using SPI.
 
-Part of the independent **Hazard3 embedded Rust ecosystem**, maintained by Jorge Andre Castro.
+Part of the independent **Hasard embedded Rust ecosystem**, maintained by Jorge Andre Castro.
 
 Built on standard `embedded-hal` and `embedded-hal-async` interfaces, this driver is designed to work across multiple embedded architectures and asynchronous Rust environments.
 
-It integrates with both the **Hazard3 fork of Embassy** and upstream Embassy, while remaining independent of either project.
+It integrates with both the **Hasard fork of Embassy** and upstream Embassy, while remaining independent of either project.
 
-> **Version 0.4** — validated on hardware (ESP32-C3, RISC-V, Hazard3 HAL). See the [changelog](#changelog).
+> **Version 0.4** — validated on hardware (ESP32-C3, RISC-V, Hasard HAL). See the [changelog](#changelog).
 
 ## Overview
 
-`hazard3-gc9a01` provides a lightweight interface for controlling GC9A01 round TFT displays without requiring heap allocation or a specific microcontroller.
+`hasard-gc9a01` provides a lightweight interface for controlling GC9A01 round TFT displays without requiring heap allocation or a specific microcontroller.
 
 The driver separates display-controller logic from hardware-specific implementations through standard embedded Rust HAL traits.
 
@@ -27,7 +27,7 @@ The driver separates display-controller logic from hardware-specific implementat
 - Runtime-independent asynchronous API.
 - `no_std` and allocation-free operation.
 - Compatible with RISC-V, ARM Cortex-M and other architectures implementing the required HAL traits.
-- Integration with Hazard3 and upstream Embassy.
+- Integration with Hasard and upstream Embassy.
 - Explicit memory management.
 - No dependency on a specific microcontroller or vendor SDK.
 
@@ -64,7 +64,7 @@ Compatibility depends on the availability of an appropriate HAL implementation.
 
 | Architecture | Compatibility |
 |---|---|
-| RISC-V | HAL-dependent (validated on ESP32-C3 with the Hazard3 HAL) |
+| RISC-V | HAL-dependent (validated on ESP32-C3 with the Hasard HAL) |
 | ARM Cortex-M | HAL-dependent |
 | Other embedded architectures | HAL-dependent |
 
@@ -83,37 +83,37 @@ The asynchronous API exposes Rust futures and does not directly depend on a part
 
 It can be integrated into applications using:
 
-- Hazard3 executor and time infrastructure.
+- Hasard executor and time infrastructure.
 - Upstream `embassy-executor` and `embassy-time`.
 - Other compatible Rust async executors.
 
 The initialization sequence requires a timer backend for hardware delays. The available built-in timer backends are described below.
 
-## Hazard3 ecosystem
+## Hasard ecosystem
 
-**Hazard3 is an independent fork of the Embassy project**, maintained by Jorge Andre Castro.
+**Hasard is an independent fork of the Embassy project**, maintained by Jorge Andre Castro.
 
 It extends and maintains an asynchronous embedded Rust ecosystem based on Embassy's architecture and components, with its own development direction, modifications and RISC-V support.
 
 Official repository:
 
-https://github.com/jorgeandrecastro/Hazard3
+https://github.com/jorgeandrecastro/Hasard
 
-Hazard3 is a software ecosystem, not a microcontroller, CPU architecture or hardware platform.
+Hasard is a software ecosystem, not a microcontroller, CPU architecture or hardware platform.
 
-The `hazard3-*` crates are designed to integrate with this ecosystem while remaining reusable independently wherever their underlying interfaces are supported.
+The `hasard-*` crates are designed to integrate with this ecosystem while remaining reusable independently wherever their underlying interfaces are supported.
 
-### Hazard3 and upstream Embassy
+### Hasard and upstream Embassy
 
 | Component | Purpose |
 |---|---|
-| Hazard3 | Independent Embassy fork |
+| Hasard | Independent Embassy fork |
 | Embassy upstream | Original Embassy project |
 | `embedded-hal` | Hardware abstraction interfaces |
 | `embedded-hal-async` | Asynchronous hardware abstraction interfaces |
-| `hazard3-gc9a01` | Generic GC9A01 display driver |
+| `hasard-gc9a01` | Generic GC9A01 display driver |
 
-The driver does not require the Hazard3 fork to operate.
+The driver does not require the Hasard fork to operate.
 
 Applications using upstream Embassy can use the same display API with the appropriate time backend.
 
@@ -175,7 +175,7 @@ Add the following dependencies to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.4"
+hasard-gc9a01 = "0.4"
 embedded-hal = "1.0"
 embedded-hal-async = "1.0"
 ```
@@ -188,16 +188,16 @@ The GC9A01 initialization sequence requires delays for hardware reset, sleep exi
 
 Two built-in time backends are available. Exactly one must be enabled, otherwise compilation fails with an explicit error.
 
-#### Hazard3 time backend
+#### Hasard time backend
 
-The default `time-hazard3` feature uses `hazard3-time`.
+The default `time-hasard` feature uses `hasard-time`.
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = "0.4"
+hasard-gc9a01 = "0.4"
 ```
 
-This configuration is intended for applications using the Hazard3 fork and its compatible time infrastructure. The time driver must be initialized before calling `init()`.
+This configuration is intended for applications using the Hasard fork and its compatible time infrastructure. The time driver must be initialized before calling `init()`.
 
 #### Upstream Embassy time backend
 
@@ -205,7 +205,7 @@ For applications using upstream Embassy, disable default features and select `ti
 
 ```toml
 [dependencies]
-hazard3-gc9a01 = { version = "0.4", default-features = false, features = ["time-upstream"] }
+hasard-gc9a01 = { version = "0.4", default-features = false, features = ["time-upstream"] }
 ```
 
 The application must initialize the corresponding upstream Embassy time driver.
@@ -226,7 +226,7 @@ use core::convert::Infallible;
 use embedded_hal::digital::OutputPin;
 use embedded_hal_async::spi::SpiDevice;
 
-use hazard3_gc9a01::{Color, Error, Gc9a01};
+use hasard_gc9a01::{Color, Error, Gc9a01};
 
 async fn display_demo<SPI, DC, RST>(
     mut display: Gc9a01<SPI, DC, RST>,
@@ -246,7 +246,7 @@ where
     display.fill_rect(10, 10, 60, 30, Color::BLUE).await?;
 
     // Draw text.
-    display.draw_str(16, 20, b"HAZARD3", Color::WHITE, Color::BLUE).await?;
+    display.draw_str(16, 20, b"HASARD", Color::WHITE, Color::BLUE).await?;
 
     // Draw a red pixel.
     display.draw_pixel(120, 120, Color::RED).await?;
@@ -287,7 +287,7 @@ Each color must fill the whole screen. If you see noise or a single wrong color,
 The driver uses RGB565.
 
 ```rust
-use hazard3_gc9a01::Color;
+use hasard_gc9a01::Color;
 
 let red = Color::RED;
 let green = Color::GREEN;
@@ -317,7 +317,7 @@ Available predefined colors:
 Four orientations are available:
 
 ```rust
-use hazard3_gc9a01::Orientation;
+use hasard_gc9a01::Orientation;
 
 display.set_orientation(Orientation::Portrait).await?;
 display.set_orientation(Orientation::Landscape).await?;
@@ -372,7 +372,7 @@ A compact built-in 5×7 ASCII font is available. Each glyph occupies 5×7 pixels
 ```rust
 display.draw_char(10, 10, b'A', Color::WHITE, Color::BLACK).await?;
 
-display.draw_str(10, 30, b"Hello Hazard3!", Color::GREEN, Color::BLACK).await?;
+display.draw_str(10, 30, b"Hello Hasard!", Color::GREEN, Color::BLACK).await?;
 ```
 
 Glyphs that do not fit entirely on the screen are skipped. `\n` moves to the next text line.
@@ -404,7 +404,7 @@ With an opaque background (`Some(..)`) and a bitmap fully on screen, the bitmap 
 For applications requiring more complex drawing operations, `Gc9a01Buffered` provides a full RGB565 framebuffer.
 
 ```rust
-use hazard3_gc9a01::{Color, Gc9a01, Gc9a01Buffered};
+use hasard_gc9a01::{Color, Gc9a01, Gc9a01Buffered};
 
 let driver = Gc9a01::new(spi_device, dc_pin, rst_pin);
 
@@ -509,7 +509,7 @@ Start at a low SPI frequency, validate with the [hardware test sequence](#hardwa
 - Backlight control is handled by the application.
 - MISO is not required.
 - Full framebuffer mode requires 115,200 bytes of RAM.
-- The current built-in time backends are Hazard3 and upstream Embassy.
+- The current built-in time backends are Hasard and upstream Embassy.
 
 ## Changelog
 
@@ -522,18 +522,18 @@ Start at a low SPI frequency, validate with the [hardware test sequence](#hardwa
 - `draw_rect` and bitmap bounds computations use overflow-safe arithmetic.
 - `Gc9a01Buffered::fill_rect` clips the left edge correctly.
 - Documentation: backlight note, SPI implementation requirements, troubleshooting section, corrected dependency versions.
-- Hardware validation on ESP32-C3 (RISC-V) with the Hazard3 HAL.
+- Hardware validation on ESP32-C3 (RISC-V) with the Hasard HAL.
 
-## Hazard3 ecosystem projects
+## Hasard ecosystem projects
 
 The driver belongs to a broader collection of embedded Rust components maintained by Jorge Andre Castro.
 
-- [Hazard3](https://github.com/jorgeandrecastro/Hazard3) — Independent fork of Embassy.
-- [hazard3-st7789v](https://crates.io/crates/hazard3-st7789v) — ST7789V display driver.
-- [hazard3-st7789v-graphics](https://crates.io/crates/hazard3-st7789v-graphics) — Graphics primitives.
-- [hazard3-st7789v-sprite](https://crates.io/crates/hazard3-st7789v-sprite) — Sprite rendering.
-- [hazard3-ssd1306](https://crates.io/crates/hazard3-ssd1306) — SSD1306 display driver.
-- [hazard3-ssd1306-sprites](https://crates.io/crates/hazard3-ssd1306-sprites) — SSD1306 sprite utilities.
+- [Hasard](https://github.com/jorgeandrecastro/Hasard) — Independent fork of Embassy.
+- [hasard-st7789v](https://crates.io/crates/hasard-st7789v) — ST7789V display driver.
+- [hasard-st7789v-graphics](https://crates.io/crates/hasard-st7789v-graphics) — Graphics primitives.
+- [hasard-st7789v-sprite](https://crates.io/crates/hasard-st7789v-sprite) — Sprite rendering.
+- [hasard-ssd1306](https://crates.io/crates/hasard-ssd1306) — SSD1306 display driver.
+- [hasard-ssd1306-sprites](https://crates.io/crates/hasard-ssd1306-sprites) — SSD1306 sprite utilities.
 
 ## Contributing
 
@@ -556,9 +556,9 @@ Developed and maintained by **Jorge Andre Castro**.
 
 GitHub: https://github.com/jorgeandrecastro
 
-Hazard3: https://github.com/jorgeandrecastro/Hazard3
+Hasard: https://github.com/jorgeandrecastro/Hasard
 
-Hazard3 is an independent fork of Embassy. This project is not affiliated with or endorsed by the upstream Embassy project.
+Hasard is an independent fork of Embassy. This project is not affiliated with or endorsed by the upstream Embassy project.
 
 ## License
 

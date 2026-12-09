@@ -23,7 +23,7 @@
 
 ### Validated
 
-- Hardware validation on ESP32-C3 (RISC-V) with the Hazard3 HAL and a custom async SPI driver.
+- Hardware validation on ESP32-C3 (RISC-V) with the Hasard HAL and a custom async SPI driver.
 
 ## 0.1.0
 
@@ -33,4 +33,4 @@
 - Controller initialization, orientation and inversion control.
 - Pixel, line, rectangle, text and 1-bit bitmap drawing.
 - Optional full-screen RGB565 framebuffer and SPI flush.
-- Hazard3 and upstream Embassy time backends.
+- Hasard and upstream Embassy time backends.

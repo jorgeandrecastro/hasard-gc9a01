@@ -1,30 +1,30 @@
 [package]
-name = "hazard3-gc9a01"
+name = "hasard-gc9a01"
 version = "0.4.0"
 edition = "2024"
 authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
-description = "Async no_std GC9A01 SPI display driver for embedded Rust, compatible with Hazard3 and Embassy."
+description = "Async no_std GC9A01 SPI display driver for embedded Rust, compatible with Hasard and Embassy."
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/jorgeandrecastro/hazard3-gc9a01"
-documentation = "https://docs.rs/hazard3-gc9a01"
+repository = "https://github.com/jorgeandrecastro/hasard-gc9a01"
+documentation = "https://docs.rs/hasard-gc9a01"
 readme = "README.md"
-keywords = ["hazard3", "gc9a01", "tft", "display", "no-std"]
+keywords = ["hasard", "gc9a01", "tft", "display", "no-std"]
 categories = ["embedded", "no-std", "hardware-support"]
 
 [features]
-default = ["time-hazard3"]
-time-hazard3 = ["dep:hazard3-time"]
+default = ["time-hasard"]
+time-hasard = ["dep:hasard-time"]
 time-upstream = ["dep:embassy-time"]
 
 [dependencies]
 embedded-hal = "1.0"
 embedded-hal-async = "1.0"
-hazard3-time = { version = "0.5", optional = true, default-features = false }
+hasard-time = { version = "0.5", optional = true, default-features = false }
 embassy-time = { version = "0.5", optional = true, default-features = false }
 
 [package.metadata.docs.rs]
 default-features = false
-features = ["time-hazard3"]
+features = ["time-hasard"]
 targets = ["riscv32imac-unknown-none-elf", "thumbv7em-none-eabihf"]
 
 [profile.release]

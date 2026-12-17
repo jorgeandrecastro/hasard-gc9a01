@@ -1,6 +1,6 @@
 [package]
 name = "hasard-gc9a01"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
 description = "Async no_std GC9A01 SPI display driver for embedded Rust, compatible with Hasard and Embassy."

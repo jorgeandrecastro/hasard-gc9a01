@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 - 2026-12-17
+
+### Fixed
+
+- Corrected display inversion behavior.
+
 ## 0.4.0 - 2026-12-08
 
 ### Changed

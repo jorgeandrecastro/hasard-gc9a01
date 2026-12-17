@@ -12,7 +12,7 @@ Built on standard `embedded-hal` and `embedded-hal-async` interfaces, this drive
 
 It integrates with both the **Hasard fork of Embassy** and upstream Embassy, while remaining independent of either project.
 
-> **Version 0.4** — validated on hardware (ESP32-C3, RISC-V, Hasard HAL). See the [changelog](#changelog).
+> **Version 0.4.1** — validated on hardware (ESP32-C3, RISC-V, Hasard HAL). See the [changelog](#changelog).
 
 ## Overview
 
@@ -512,6 +512,10 @@ Start at a low SPI frequency, validate with the [hardware test sequence](#hardwa
 - The current built-in time backends are Hasard and upstream Embassy.
 
 ## Changelog
+
+### 0.4.1
+
+- Fixed display inversion behavior.
 
 ### 0.4
 

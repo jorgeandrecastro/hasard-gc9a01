@@ -20,8 +20,8 @@
 //! ) -> Result<(), hasard_gc9a01::Error<SPI::Error>>
 //! where
 //!     SPI: SpiDevice<u8>,
-//!     DC: OutputPin<Error = core::convert::Infallible>,
-//!     RST: OutputPin<Error = core::convert::Infallible>,
+//!     DC: OutputPin<Error core::convert::Infallible>,
+//!     RST: OutputPin<Error core::convert::Infallible>,
 //! {
 //!     display.init().await?;
 //!     display.fill_screen(Color::BLACK).await?;
@@ -144,10 +144,10 @@ pub enum Orientation {
 impl Orientation {
     const fn madctl(self) -> u8 {
         match self {
-            Self::Portrait => 0x08,
-            Self::Landscape => 0x68,
-            Self::PortraitInverted => 0xC8,
-            Self::LandscapeInverted => 0xA8,
+            Self::Portrait => 0x48,
+            Self::Landscape => 0x28,
+            Self::PortraitInverted => 0x88,
+            Self::LandscapeInverted => 0xE8,
         }
     }
 }
@@ -229,7 +229,8 @@ where
         self.command_data(0x8F, &[0xFF]).await?;
 
         self.command_data(0xB6, &[0x00, 0x00]).await?;
-        self.command_data(CMD_MADCTL, &[self.orientation.madctl()]).await?;
+        self.command_data(CMD_MADCTL, &[self.orientation.madctl()])
+            .await?;
         self.command_data(CMD_COLMOD, &[0x05]).await?;
         self.command_data(0x90, &[0x08, 0x08, 0x08, 0x08]).await?;
         self.command_data(0xBD, &[0x06]).await?;
@@ -242,10 +243,14 @@ where
         self.command_data(0xE1, &[0x10, 0x0E]).await?;
         self.command_data(0xDF, &[0x21, 0x0C, 0x02]).await?;
 
-        self.command_data(0xF0, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2A]).await?;
-        self.command_data(0xF1, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6F]).await?;
-        self.command_data(0xF2, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2A]).await?;
-        self.command_data(0xF3, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6F]).await?;
+        self.command_data(0xF0, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2A])
+            .await?;
+        self.command_data(0xF1, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6F])
+            .await?;
+        self.command_data(0xF2, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2A])
+            .await?;
+        self.command_data(0xF3, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6F])
+            .await?;
 
         self.command_data(0xED, &[0x1B, 0x0B]).await?;
         self.command_data(0xAE, &[0x77]).await?;
@@ -258,15 +263,20 @@ where
         self.command_data(0xE8, &[0x34]).await?;
         self.command_data(
             0x62,
-            &[0x18, 0x0D, 0x71, 0xED, 0x70, 0x70, 0x18, 0x0F, 0x71, 0xEF, 0x70, 0x70],
+            &[
+                0x18, 0x0D, 0x71, 0xED, 0x70, 0x70, 0x18, 0x0F, 0x71, 0xEF, 0x70, 0x70,
+            ],
         )
         .await?;
         self.command_data(
             0x63,
-            &[0x18, 0x11, 0x71, 0xF1, 0x70, 0x70, 0x18, 0x13, 0x71, 0xF3, 0x70, 0x70],
+            &[
+                0x18, 0x11, 0x71, 0xF1, 0x70, 0x70, 0x18, 0x13, 0x71, 0xF3, 0x70, 0x70,
+            ],
         )
         .await?;
-        self.command_data(0x64, &[0x28, 0x29, 0xF1, 0x01, 0xF1, 0x00, 0x07]).await?;
+        self.command_data(0x64, &[0x28, 0x29, 0xF1, 0x01, 0xF1, 0x00, 0x07])
+            .await?;
         self.command_data(
             0x66,
             &[0x3C, 0x00, 0xCD, 0x67, 0x45, 0x45, 0x10, 0x00, 0x00, 0x00],
@@ -277,14 +287,16 @@ where
             &[0x00, 0x3C, 0x00, 0x00, 0x00, 0x01, 0x54, 0x10, 0x32, 0x98],
         )
         .await?;
-        self.command_data(0x74, &[0x10, 0x85, 0x80, 0x00, 0x00, 0x4E, 0x00]).await?;
+        self.command_data(0x74, &[0x10, 0x85, 0x80, 0x00, 0x00, 0x4E, 0x00])
+            .await?;
         self.command_data(0x98, &[0x3E, 0x07]).await?;
 
         // Tearing effect line on (as in the reference init sequences).
         self.command_data(CMD_TEON, &[0x00]).await?;
 
         // Inversion state (most round GC9A01 modules need INVON).
-        self.command(if self.inverted { CMD_INVON } else { CMD_INVOFF }).await?;
+        self.command(if self.inverted { CMD_INVON } else { CMD_INVOFF })
+            .await?;
         self.command(CMD_NORON).await?;
 
         // Exit sleep and turn the display on only after vendor configuration.
@@ -309,7 +321,10 @@ where
     }
 
     /// Changes orientation. Reinitialization is not required.
-    pub async fn set_orientation(&mut self, orientation: Orientation) -> Result<(), Error<SPI::Error>> {
+    pub async fn set_orientation(
+        &mut self,
+        orientation: Orientation,
+    ) -> Result<(), Error<SPI::Error>> {
         self.orientation = orientation;
         self.command_data(CMD_MADCTL, &[orientation.madctl()]).await
     }
@@ -317,7 +332,8 @@ where
     /// Enables or disables display inversion.
     pub async fn set_inverted(&mut self, inverted: bool) -> Result<(), Error<SPI::Error>> {
         self.inverted = inverted;
-        self.command(if inverted { CMD_INVON } else { CMD_INVOFF }).await
+        self.command(if inverted { CMD_INVON } else { CMD_INVOFF })
+            .await
     }
 
     pub const fn is_inverted(&self) -> bool {
@@ -330,7 +346,12 @@ where
     }
 
     /// Draws a pixel. Pixels outside the screen are ignored.
-    pub async fn draw_pixel(&mut self, x: u16, y: u16, color: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_pixel(
+        &mut self,
+        x: u16,
+        y: u16,
+        color: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         if x >= SCREEN_W || y >= SCREEN_H {
             return Ok(());
         }
@@ -339,38 +360,70 @@ where
     }
 
     /// Fills a clipped rectangle.
-    pub async fn fill_rect(&mut self, x: u16, y: u16, w: u16, h: u16, color: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn fill_rect(
+        &mut self,
+        x: u16,
+        y: u16,
+        w: u16,
+        h: u16,
+        color: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         if w == 0 || h == 0 || x >= SCREEN_W || y >= SCREEN_H {
             return Ok(());
         }
         let x1 = x.saturating_add(w).min(SCREEN_W) - 1;
         let y1 = y.saturating_add(h).min(SCREEN_H) - 1;
         self.set_window(x, y, x1, y1).await?;
-        self.write_repeated(color, (x1 as usize - x as usize + 1) * (y1 as usize - y as usize + 1))
-            .await
+        self.write_repeated(
+            color,
+            (x1 as usize - x as usize + 1) * (y1 as usize - y as usize + 1),
+        )
+        .await
     }
 
-    pub async fn draw_hline(&mut self, x: u16, y: u16, w: u16, color: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_hline(
+        &mut self,
+        x: u16,
+        y: u16,
+        w: u16,
+        color: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         self.fill_rect(x, y, w, 1, color).await
     }
 
-    pub async fn draw_vline(&mut self, x: u16, y: u16, h: u16, color: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_vline(
+        &mut self,
+        x: u16,
+        y: u16,
+        h: u16,
+        color: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         self.fill_rect(x, y, 1, h, color).await
     }
 
     /// Draws a rectangle outline.
-    pub async fn draw_rect(&mut self, x: u16, y: u16, w: u16, h: u16, color: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_rect(
+        &mut self,
+        x: u16,
+        y: u16,
+        w: u16,
+        h: u16,
+        color: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         if w == 0 || h == 0 {
             return Ok(());
         }
         self.draw_hline(x, y, w, color).await?;
         if h > 1 {
-            self.draw_hline(x, y.saturating_add(h - 1), w, color).await?;
+            self.draw_hline(x, y.saturating_add(h - 1), w, color)
+                .await?;
         }
         if h > 2 {
-            self.draw_vline(x, y.saturating_add(1), h - 2, color).await?;
+            self.draw_vline(x, y.saturating_add(1), h - 2, color)
+                .await?;
             if w > 1 {
-                self.draw_vline(x.saturating_add(w - 1), y.saturating_add(1), h - 2, color).await?;
+                self.draw_vline(x.saturating_add(w - 1), y.saturating_add(1), h - 2, color)
+                    .await?;
             }
         }
         Ok(())
@@ -380,7 +433,14 @@ where
     ///
     /// The glyph is sent in a single window (one SPI data transfer). Glyphs that
     /// do not fit entirely on the screen are skipped.
-    pub async fn draw_char(&mut self, x: u16, y: u16, ch: u8, fg: Color, bg: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_char(
+        &mut self,
+        x: u16,
+        y: u16,
+        ch: u8,
+        fg: Color,
+        bg: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         if x as u32 + 5 > SCREEN_W as u32 || y as u32 + 7 > SCREEN_H as u32 {
             return Ok(());
         }
@@ -388,8 +448,8 @@ where
         let mut buf = [0u8; 5 * 7 * 2];
         let mut i = 0;
         for row in 0..7 {
-            for col in 0..5 {
-                let c = if g[col] & (1 << row) != 0 { fg } else { bg };
+            for byte in &g {
+                let c = if byte & (1 << row) != 0 { fg } else { bg };
                 buf[i..i + 2].copy_from_slice(&c.to_be_bytes());
                 i += 2;
             }
@@ -399,7 +459,14 @@ where
     }
 
     /// Draws an ASCII string using the built-in 5x7 font.
-    pub async fn draw_str(&mut self, x: u16, y: u16, text: &[u8], fg: Color, bg: Color) -> Result<(), Error<SPI::Error>> {
+    pub async fn draw_str(
+        &mut self,
+        x: u16,
+        y: u16,
+        text: &[u8],
+        fg: Color,
+        bg: Color,
+    ) -> Result<(), Error<SPI::Error>> {
         let mut cx = x;
         let mut cy = y;
         for &ch in text {
@@ -424,6 +491,7 @@ where
     ///
     /// With `bg == Some(..)` and a bitmap fully on screen, it is sent row by row
     /// in a single window. Otherwise it falls back to per-pixel drawing.
+    #[allow(clippy::too_many_arguments)]
     pub async fn draw_bitmap(
         &mut self,
         x: u16,
@@ -442,7 +510,8 @@ where
             return Ok(());
         }
 
-        let fits = x as u32 + width as u32 <= SCREEN_W as u32 && y as u32 + height as u32 <= SCREEN_H as u32;
+        let fits = x as u32 + width as u32 <= SCREEN_W as u32
+            && y as u32 + height as u32 <= SCREEN_H as u32;
         if let (Some(bg), true) = (bg, fits) {
             self.set_window(x, y, x + width - 1, y + height - 1).await?;
             let mut line = [0u8; SCREEN_W as usize * 2];
@@ -459,27 +528,48 @@ where
 
         for row in 0..height {
             for col in 0..width {
-                let set = bitmap[row as usize * stride + col as usize / 8] & (0x80 >> (col % 8)) != 0;
+                let set =
+                    bitmap[row as usize * stride + col as usize / 8] & (0x80 >> (col % 8)) != 0;
                 if set {
-                    self.draw_pixel(x.saturating_add(col), y.saturating_add(row), fg).await?;
+                    self.draw_pixel(x.saturating_add(col), y.saturating_add(row), fg)
+                        .await?;
                 } else if let Some(bg) = bg {
-                    self.draw_pixel(x.saturating_add(col), y.saturating_add(row), bg).await?;
+                    self.draw_pixel(x.saturating_add(col), y.saturating_add(row), bg)
+                        .await?;
                 }
             }
         }
         Ok(())
     }
 
-    async fn set_window(&mut self, x0: u16, y0: u16, x1: u16, y1: u16) -> Result<(), Error<SPI::Error>> {
-        self.command_data(CMD_CASET, &[(x0 >> 8) as u8, x0 as u8, (x1 >> 8) as u8, x1 as u8]).await?;
-        self.command_data(CMD_RASET, &[(y0 >> 8) as u8, y0 as u8, (y1 >> 8) as u8, y1 as u8]).await?;
+    async fn set_window(
+        &mut self,
+        x0: u16,
+        y0: u16,
+        x1: u16,
+        y1: u16,
+    ) -> Result<(), Error<SPI::Error>> {
+        self.command_data(
+            CMD_CASET,
+            &[(x0 >> 8) as u8, x0 as u8, (x1 >> 8) as u8, x1 as u8],
+        )
+        .await?;
+        self.command_data(
+            CMD_RASET,
+            &[(y0 >> 8) as u8, y0 as u8, (y1 >> 8) as u8, y1 as u8],
+        )
+        .await?;
         self.command(CMD_RAMWR).await
     }
 
-    async fn write_repeated(&mut self, color: Color, count: usize) -> Result<(), Error<SPI::Error>> {
+    async fn write_repeated(
+        &mut self,
+        color: Color,
+        count: usize,
+    ) -> Result<(), Error<SPI::Error>> {
         let bytes = color.to_be_bytes();
         let mut chunk = [0u8; 128];
-        for pair in chunk.chunks_exact_mut(2) {
+        for pair in chunk.as_chunks_mut::<2>().0 {
             pair.copy_from_slice(&bytes);
         }
         let mut remaining = count;
@@ -591,11 +681,13 @@ where
 
     /// Sends the complete framebuffer over SPI. SPI errors are returned.
     pub async fn flush(&mut self) -> Result<(), Error<SPI::Error>> {
-        self.driver.set_window(0, 0, SCREEN_W - 1, SCREEN_H - 1).await?;
+        self.driver
+            .set_window(0, 0, SCREEN_W - 1, SCREEN_H - 1)
+            .await?;
         infallible(self.driver.dc.set_high());
         let mut bytes = [0u8; 256];
         for chunk in self.buffer.chunks(bytes.len() / 2) {
-            for (pixel, pair) in chunk.iter().zip(bytes.chunks_exact_mut(2)) {
+            for (pixel, pair) in chunk.iter().zip(bytes.as_chunks_mut::<2>().0) {
                 pair.copy_from_slice(&pixel.to_be_bytes());
             }
             self.driver
@@ -610,42 +702,76 @@ where
 
 const fn glyph(ch: u8) -> [u8; 5] {
     match ch {
-        b'0' => [0x3E,0x51,0x49,0x45,0x3E], b'1' => [0x00,0x42,0x7F,0x40,0x00],
-        b'2' => [0x42,0x61,0x51,0x49,0x46], b'3' => [0x21,0x41,0x45,0x4B,0x31],
-        b'4' => [0x18,0x14,0x12,0x7F,0x10], b'5' => [0x27,0x45,0x45,0x45,0x39],
-        b'6' => [0x3C,0x4A,0x49,0x49,0x30], b'7' => [0x01,0x71,0x09,0x05,0x03],
-        b'8' => [0x36,0x49,0x49,0x49,0x36], b'9' => [0x06,0x49,0x49,0x29,0x1E],
-        b'A' => [0x7E,0x11,0x11,0x11,0x7E], b'B' => [0x7F,0x49,0x49,0x49,0x36],
-        b'C' => [0x3E,0x41,0x41,0x41,0x22], b'D' => [0x7F,0x41,0x41,0x22,0x1C],
-        b'E' => [0x7F,0x49,0x49,0x49,0x41], b'F' => [0x7F,0x09,0x09,0x09,0x01],
-        b'G' => [0x3E,0x41,0x49,0x49,0x7A], b'H' => [0x7F,0x08,0x08,0x08,0x7F],
-        b'I' => [0x00,0x41,0x7F,0x41,0x00], b'J' => [0x20,0x40,0x41,0x3F,0x01],
-        b'K' => [0x7F,0x08,0x14,0x22,0x41], b'L' => [0x7F,0x40,0x40,0x40,0x40],
-        b'M' => [0x7F,0x02,0x0C,0x02,0x7F], b'N' => [0x7F,0x04,0x08,0x10,0x7F],
-        b'O' => [0x3E,0x41,0x41,0x41,0x3E], b'P' => [0x7F,0x09,0x09,0x09,0x06],
-        b'Q' => [0x3E,0x41,0x51,0x21,0x5E], b'R' => [0x7F,0x09,0x19,0x29,0x46],
-        b'S' => [0x46,0x49,0x49,0x49,0x31], b'T' => [0x01,0x01,0x7F,0x01,0x01],
-        b'U' => [0x3F,0x40,0x40,0x40,0x3F], b'V' => [0x1F,0x20,0x40,0x20,0x1F],
-        b'W' => [0x3F,0x40,0x38,0x40,0x3F], b'X' => [0x63,0x14,0x08,0x14,0x63],
-        b'Y' => [0x07,0x08,0x70,0x08,0x07], b'Z' => [0x61,0x51,0x49,0x45,0x43],
-        b'a' => [0x20,0x54,0x54,0x54,0x78], b'b' => [0x7F,0x48,0x44,0x44,0x38],
-        b'c' => [0x38,0x44,0x44,0x44,0x20], b'd' => [0x38,0x44,0x44,0x48,0x7F],
-        b'e' => [0x38,0x54,0x54,0x54,0x18], b'f' => [0x08,0x7E,0x09,0x01,0x02],
-        b'g' => [0x0C,0x52,0x52,0x52,0x3E], b'h' => [0x7F,0x08,0x04,0x04,0x78],
-        b'i' => [0x00,0x44,0x7D,0x40,0x00], b'j' => [0x20,0x40,0x44,0x3D,0x00],
-        b'k' => [0x7F,0x10,0x28,0x44,0x00], b'l' => [0x00,0x41,0x7F,0x40,0x00],
-        b'm' => [0x7C,0x04,0x18,0x04,0x78], b'n' => [0x7C,0x08,0x04,0x04,0x78],
-        b'o' => [0x38,0x44,0x44,0x44,0x38], b'p' => [0x7C,0x14,0x14,0x14,0x08],
-        b'q' => [0x08,0x14,0x14,0x18,0x7C], b'r' => [0x7C,0x08,0x04,0x04,0x08],
-        b's' => [0x48,0x54,0x54,0x54,0x20], b't' => [0x04,0x3F,0x44,0x40,0x20],
-        b'u' => [0x3C,0x40,0x40,0x20,0x7C], b'v' => [0x1C,0x20,0x40,0x20,0x1C],
-        b'w' => [0x3C,0x40,0x30,0x40,0x3C], b'x' => [0x44,0x28,0x10,0x28,0x44],
-        b'y' => [0x0C,0x50,0x50,0x50,0x3C], b'z' => [0x44,0x64,0x54,0x4C,0x44],
-        b'-' => [0x08,0x08,0x08,0x08,0x08], b'_' => [0x40,0x40,0x40,0x40,0x40],
-        b'.' => [0x00,0x60,0x60,0x00,0x00], b':' => [0x00,0x36,0x36,0x00,0x00],
-        b'!' => [0x00,0x00,0x5F,0x00,0x00], b'?' => [0x02,0x01,0x51,0x09,0x06],
+        b'0' => [0x3E, 0x51, 0x49, 0x45, 0x3E],
+        b'1' => [0x00, 0x42, 0x7F, 0x40, 0x00],
+        b'2' => [0x42, 0x61, 0x51, 0x49, 0x46],
+        b'3' => [0x21, 0x41, 0x45, 0x4B, 0x31],
+        b'4' => [0x18, 0x14, 0x12, 0x7F, 0x10],
+        b'5' => [0x27, 0x45, 0x45, 0x45, 0x39],
+        b'6' => [0x3C, 0x4A, 0x49, 0x49, 0x30],
+        b'7' => [0x01, 0x71, 0x09, 0x05, 0x03],
+        b'8' => [0x36, 0x49, 0x49, 0x49, 0x36],
+        b'9' => [0x06, 0x49, 0x49, 0x29, 0x1E],
+        b'A' => [0x7E, 0x11, 0x11, 0x11, 0x7E],
+        b'B' => [0x7F, 0x49, 0x49, 0x49, 0x36],
+        b'C' => [0x3E, 0x41, 0x41, 0x41, 0x22],
+        b'D' => [0x7F, 0x41, 0x41, 0x22, 0x1C],
+        b'E' => [0x7F, 0x49, 0x49, 0x49, 0x41],
+        b'F' => [0x7F, 0x09, 0x09, 0x09, 0x01],
+        b'G' => [0x3E, 0x41, 0x49, 0x49, 0x7A],
+        b'H' => [0x7F, 0x08, 0x08, 0x08, 0x7F],
+        b'I' => [0x00, 0x41, 0x7F, 0x41, 0x00],
+        b'J' => [0x20, 0x40, 0x41, 0x3F, 0x01],
+        b'K' => [0x7F, 0x08, 0x14, 0x22, 0x41],
+        b'L' => [0x7F, 0x40, 0x40, 0x40, 0x40],
+        b'M' => [0x7F, 0x02, 0x0C, 0x02, 0x7F],
+        b'N' => [0x7F, 0x04, 0x08, 0x10, 0x7F],
+        b'O' => [0x3E, 0x41, 0x41, 0x41, 0x3E],
+        b'P' => [0x7F, 0x09, 0x09, 0x09, 0x06],
+        b'Q' => [0x3E, 0x41, 0x51, 0x21, 0x5E],
+        b'R' => [0x7F, 0x09, 0x19, 0x29, 0x46],
+        b'S' => [0x46, 0x49, 0x49, 0x49, 0x31],
+        b'T' => [0x01, 0x01, 0x7F, 0x01, 0x01],
+        b'U' => [0x3F, 0x40, 0x40, 0x40, 0x3F],
+        b'V' => [0x1F, 0x20, 0x40, 0x20, 0x1F],
+        b'W' => [0x3F, 0x40, 0x38, 0x40, 0x3F],
+        b'X' => [0x63, 0x14, 0x08, 0x14, 0x63],
+        b'Y' => [0x07, 0x08, 0x70, 0x08, 0x07],
+        b'Z' => [0x61, 0x51, 0x49, 0x45, 0x43],
+        b'a' => [0x20, 0x54, 0x54, 0x54, 0x78],
+        b'b' => [0x7F, 0x48, 0x44, 0x44, 0x38],
+        b'c' => [0x38, 0x44, 0x44, 0x44, 0x20],
+        b'd' => [0x38, 0x44, 0x44, 0x48, 0x7F],
+        b'e' => [0x38, 0x54, 0x54, 0x54, 0x18],
+        b'f' => [0x08, 0x7E, 0x09, 0x01, 0x02],
+        b'g' => [0x0C, 0x52, 0x52, 0x52, 0x3E],
+        b'h' => [0x7F, 0x08, 0x04, 0x04, 0x78],
+        b'i' => [0x00, 0x44, 0x7D, 0x40, 0x00],
+        b'j' => [0x20, 0x40, 0x44, 0x3D, 0x00],
+        b'k' => [0x7F, 0x10, 0x28, 0x44, 0x00],
+        b'l' => [0x00, 0x41, 0x7F, 0x40, 0x00],
+        b'm' => [0x7C, 0x04, 0x18, 0x04, 0x78],
+        b'n' => [0x7C, 0x08, 0x04, 0x04, 0x78],
+        b'o' => [0x38, 0x44, 0x44, 0x44, 0x38],
+        b'p' => [0x7C, 0x14, 0x14, 0x14, 0x08],
+        b'q' => [0x08, 0x14, 0x14, 0x18, 0x7C],
+        b'r' => [0x7C, 0x08, 0x04, 0x04, 0x08],
+        b's' => [0x48, 0x54, 0x54, 0x54, 0x20],
+        b't' => [0x04, 0x3F, 0x44, 0x40, 0x20],
+        b'u' => [0x3C, 0x40, 0x40, 0x20, 0x7C],
+        b'v' => [0x1C, 0x20, 0x40, 0x20, 0x1C],
+        b'w' => [0x3C, 0x40, 0x30, 0x40, 0x3C],
+        b'x' => [0x44, 0x28, 0x10, 0x28, 0x44],
+        b'y' => [0x0C, 0x50, 0x50, 0x50, 0x3C],
+        b'z' => [0x44, 0x64, 0x54, 0x4C, 0x44],
+        b'-' => [0x08, 0x08, 0x08, 0x08, 0x08],
+        b'_' => [0x40, 0x40, 0x40, 0x40, 0x40],
+        b'.' => [0x00, 0x60, 0x60, 0x00, 0x00],
+        b':' => [0x00, 0x36, 0x36, 0x00, 0x00],
+        b'!' => [0x00, 0x00, 0x5F, 0x00, 0x00],
+        b'?' => [0x02, 0x01, 0x51, 0x09, 0x06],
         b' ' => [0; 5],
-        _ => [0x02,0x01,0x51,0x09,0x06],
+        _ => [0x02, 0x01, 0x51, 0x09, 0x06],
     }
 }
 
@@ -670,9 +796,9 @@ mod tests {
 
     #[test]
     fn orientation_register_values_are_stable() {
-        assert_eq!(Orientation::Portrait.madctl(), 0x08);
-        assert_eq!(Orientation::Landscape.madctl(), 0x68);
-        assert_eq!(Orientation::PortraitInverted.madctl(), 0xC8);
-        assert_eq!(Orientation::LandscapeInverted.madctl(), 0xA8);
+        assert_eq!(Orientation::Portrait.madctl(), 0x48);
+        assert_eq!(Orientation::Landscape.madctl(), 0x28);
+        assert_eq!(Orientation::PortraitInverted.madctl(), 0x88);
+        assert_eq!(Orientation::LandscapeInverted.madctl(), 0xE8);
     }
 }
